@@ -1,0 +1,131 @@
+<odoo>
+    <record id="view_tms_trip_tree" model="ir.ui.view">
+        <field name="name">tms.trip.tree</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="state == 'incident'" decoration-success="state == 'completed'">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="origin_city"/>
+                <field name="dest_city"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="planned_start"/>
+                <field name="planned_end"/>
+                <field name="revenue"/>
+                <field name="total_cost"/>
+                <field name="margin"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_tms_trip_calendar" model="ir.ui.view">
+        <field name="name">tms.trip.calendar</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <calendar string="Trip Dispatch Calendar" date_start="planned_start" date_stop="planned_end"
+                      color="driver_id" mode="week">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="origin_city"/>
+                <field name="dest_city"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_tms_trip_form" model="ir.ui.view">
+        <field name="name">tms.trip.form</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <form string="Trip">
+                <header>
+                    <button name="action_schedule" string="Schedule" type="object"
+                            invisible="state != 'draft'" class="oe_highlight"/>
+                    <button name="action_start_trip" string="Start Trip" type="object"
+                            invisible="state != 'scheduled'" class="oe_highlight"/>
+                    <button name="action_complete_trip" string="Complete Trip" type="object"
+                            invisible="state not in ('in_progress', 'incident')" class="oe_highlight"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,scheduled,in_progress,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Order &amp; Resources">
+                            <field name="order_id"/>
+                            <field name="partner_id"/>
+                            <field name="origin_city"/>
+                            <field name="dest_city"/>
+                            <field name="vehicle_id"/>
+                            <field name="trailer_id"/>
+                            <field name="driver_id"/>
+                        </group>
+                        <group string="Schedule &amp; Profitability">
+                            <field name="planned_start"/>
+                            <field name="planned_end"/>
+                            <field name="actual_start" readonly="1"/>
+                            <field name="actual_end" readonly="1"/>
+                            <field name="odometer_start"/>
+                            <field name="odometer_end"/>
+                            <field name="actual_distance_km" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="revenue"/>
+                            <field name="total_cost" readonly="1"/>
+                            <field name="margin" readonly="1"/>
+                            <field name="margin_pct" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Costs" name="costs">
+                            <field name="cost_line_ids">
+                                <tree editable="bottom">
+                                    <field name="cost_type"/>
+                                    <field name="date"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_cost"/>
+                                    <field name="amount"/>
+                                    <field name="notes"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Incidents" name="incidents">
+                            <field name="incident_ids">
+                                <tree editable="bottom">
+                                    <field name="timestamp"/>
+                                    <field name="incident_type"/>
+                                    <field name="delay_hours"/>
+                                    <field name="description"/>
+                                    <field name="resolved"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Board Documents" name="board_docs">
+                            <field name="board_doc_ids" widget="many2many_binary"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tms_trip" model="ir.actions.act_window">
+        <field name="name">Trips &amp; Dispatch</field>
+        <field name="res_model">tms.trip</field>
+        <field name="view_mode">calendar,tree,form</field>
+    </record>
+    <!-- Inside <notebook> of view_tms_transport_order_form -->
+<page string="Route Map" name="route_map">
+    <group>
+        <field name="origin_lat"/>
+        <field name="origin_lng"/>
+        <field name="dest_lat"/>
+        <field name="dest_lng"/>
+    </group>
+    <field name="map_data" widget="tms_route_map" nolabel="1"/>
+</page>
+</odoo>

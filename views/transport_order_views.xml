@@ -1,0 +1,10 @@
+<!-- Inside <notebook> of view_tms_transport_order_form -->
+<page string="Route Map" name="route_map">
+    <group>
+        <field name="origin_lat"/>
+        <field name="origin_lng"/>
+        <field name="dest_lat"/>
+        <field name="dest_lng"/>
+    </group>
+    <field name="map_data" widget="tms_route_map" nolabel="1"/>
+</page>

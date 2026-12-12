@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tms_road_freight.TmsRouteMapField">
+        <div class="o_tms_route_map_wrapper">
+            <div class="o_tms_route_map_legend">
+                <span class="tms_dot tms_dot_origin"/> Origin
+                <span class="tms_dot tms_dot_vehicle ms-3"/> Vehicle
+                <span class="tms_dot tms_dot_dest ms-3"/> Destination
+            </div>
+            <div t-ref="mapContainer" class="o_tms_route_map_canvas"/>
+        </div>
+    </t>
+</templates>

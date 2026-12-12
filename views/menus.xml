@@ -1,0 +1,20 @@
+<odoo>
+    <menuitem id="menu_tms_root" name="Road Freight TMS" sequence="30"/>
+
+    <menuitem id="menu_tms_operations" name="Operations" parent="menu_tms_root" sequence="10"/>
+    <menuitem id="menu_tms_orders" name="Transport Orders" parent="menu_tms_operations"
+              action="action_tms_transport_order" sequence="10"/>
+    <menuitem id="menu_tms_trips" name="Trips &amp; Dispatch" parent="menu_tms_operations"
+              action="action_tms_trip" sequence="20"/>
+
+    <menuitem id="menu_tms_config" name="Configuration" parent="menu_tms_root" sequence="90"/>
+    <menuitem id="menu_tms_rate_cards" name="Rate Cards" parent="menu_tms_config"
+              action="action_tms_rate_card" sequence="10"/>
+    <menuitem id="menu_tms_trailers" name="Trailers" parent="menu_tms_config"
+              action="action_tms_trailer" sequence="20"/>
+    <menuitem id="menu_tms_reporting" name="Reporting" parent="menu_tms_root" sequence="50"/>
+    <menuitem id="menu_tms_profitability_report" name="Profitability Analysis"
+              parent="menu_tms_reporting" action="action_tms_profitability_report"
+              groups="tms_road_freight.group_tms_dispatcher,tms_road_freight.group_tms_manager"
+              sequence="10"/>
+</odoo>

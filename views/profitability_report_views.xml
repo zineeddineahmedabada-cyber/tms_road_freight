@@ -1,0 +1,67 @@
+<odoo>
+    <record id="view_tms_trip_profitability_pivot" model="ir.ui.view">
+        <field name="name">tms.trip.profitability.pivot</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <pivot string="Trip Profitability Analysis" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="vehicle_id" type="row"/>
+                <field name="planned_start" interval="week" type="col"/>
+                <field name="revenue" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="margin" type="measure"/>
+                <field name="margin_pct" type="measure"/>
+                <field name="actual_distance_km" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_tms_trip_profitability_graph" model="ir.ui.view">
+        <field name="name">tms.trip.profitability.graph</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <graph string="Revenue vs. Cost &amp; Margin" type="bar" sample="1">
+                <field name="partner_id"/>
+                <field name="revenue" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="margin" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_tms_trip_profitability_search" model="ir.ui.view">
+        <field name="name">tms.trip.profitability.search</field>
+        <field name="model">tms.trip</field>
+        <field name="arch" type="xml">
+            <search string="Search Trips">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="origin_city"/>
+                <field name="dest_city"/>
+                <filter string="Completed Trips" name="completed" domain="[('state', '=', 'completed')]"/>
+                <filter string="With Incidents" name="with_incidents" domain="[('incident_ids', '!=', False)]"/>
+                <filter string="Negative Margin" name="negative_margin" domain="[('margin', '&lt;', 0)]"/>
+                <separator/>
+                <filter string="Last 30 Days" name="last_30_days"
+                        domain="[('planned_start', '>=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Customer" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Truck" name="group_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter string="Driver" name="group_driver" context="{'group_by': 'driver_id'}"/>
+                    <filter string="Origin City" name="group_origin" context="{'group_by': 'origin_city'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'planned_start:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tms_profitability_report" model="ir.actions.act_window">
+        <field name="name">Profitability Report</field>
+        <field name="res_model">tms.trip</field>
+        <field name="view_mode">pivot,graph,tree</field>
+        <field name="search_view_id" ref="view_tms_trip_profitability_search"/>
+        <field name="context">{'search_default_completed': 1, 'search_default_last_30_days': 1}</field>
+    </record>
+</odoo>

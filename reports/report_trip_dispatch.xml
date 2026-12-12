@@ -1,0 +1,133 @@
+<odoo>
+    <template id="report_trip_dispatch">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="trip">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <h2>Trip Dispatch Sheet — <span t-field="trip.name"/></h2>
+                                <p class="text-muted mb-0">
+                                    Transport Order: <strong t-field="trip.order_id.name"/> |
+                                    Status: <strong t-field="trip.state"/>
+                                </p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <p class="mb-0"><strong>Planned Departure:</strong></p>
+                                <p t-field="trip.planned_start"/>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50%;">Assignment &amp; Resources</th>
+                                    <th style="width: 50%;">Customer &amp; Cargo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div><strong>Driver:</strong> <span t-field="trip.driver_id.name"/></div>
+                                        <div><strong>License #:</strong> <span t-field="trip.driver_id.license_number"/></div>
+                                        <div><strong>Tractor:</strong> <span t-field="trip.vehicle_id.display_name"/></div>
+                                        <div><strong>Trailer:</strong> <span t-field="trip.trailer_id.name"/> (<span t-field="trip.trailer_id.license_plate"/>)</div>
+                                    </td>
+                                    <td>
+                                        <div><strong>Customer:</strong> <span t-field="trip.partner_id.name"/></div>
+                                        <div><strong>Cargo:</strong> <span t-field="trip.order_id.cargo_description"/></div>
+                                        <div><strong>Weight / Volume:</strong> <span t-field="trip.order_id.weight_tons"/> t / <span t-field="trip.order_id.volume_m3"/> m³</div>
+                                        <div><strong>Pallets:</strong> <span t-field="trip.order_id.pallet_count"/></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50%;">Loading (Origin)</th>
+                                    <th style="width: 50%;">Unloading (Destination)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div><strong>City:</strong> <span t-field="trip.origin_city"/></div>
+                                        <div><strong>Address:</strong> <span t-field="trip.order_id.origin_address"/></div>
+                                        <div><strong>Window:</strong> <span t-field="trip.planned_start"/></div>
+                                    </td>
+                                    <td>
+                                        <div><strong>City:</strong> <span t-field="trip.dest_city"/></div>
+                                        <div><strong>Address:</strong> <span t-field="trip.order_id.dest_address"/></div>
+                                        <div><strong>Deadline:</strong> <span t-field="trip.planned_end"/></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h5>Execution &amp; Odometer Log</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Checkpoint</th>
+                                    <th>Planned</th>
+                                    <th>Actual Timestamp</th>
+                                    <th>Odometer (km)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Departure</td>
+                                    <td><span t-field="trip.planned_start"/></td>
+                                    <td><span t-field="trip.actual_start"/></td>
+                                    <td><span t-field="trip.odometer_start"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Arrival</td>
+                                    <td><span t-field="trip.planned_end"/></td>
+                                    <td><span t-field="trip.actual_end"/></td>
+                                    <td><span t-field="trip.odometer_end"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-if="trip.incident_ids">
+                            <h5>Recorded Incidents</h5>
+                            <table class="table table-sm table-bordered mb-4">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Type</th>
+                                        <th>Delay (h)</th>
+                                        <th>Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="trip.incident_ids" t-as="inc">
+                                        <td><span t-field="inc.timestamp"/></td>
+                                        <td><span t-field="inc.incident_type"/></td>
+                                        <td><span t-field="inc.delay_hours"/></td>
+                                        <td><span t-field="inc.description"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <div class="row mt-5 pt-3">
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Dispatcher Signature</strong></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Driver Signature</strong></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Receiver Stamp &amp; POD</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

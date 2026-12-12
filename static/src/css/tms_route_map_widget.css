@@ -1,0 +1,43 @@
+.o_tms_route_map_wrapper {
+    width: 100%;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f8f9fa;
+}
+
+.o_tms_route_map_legend {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: #ffffff;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    align-items: center;
+}
+
+.o_tms_route_map_canvas {
+    width: 100%;
+    height: 360px;
+    z-index: 1;
+}
+
+.tms_dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.tms_dot_origin {
+    background-color: #28a745;
+}
+
+.tms_dot_vehicle {
+    background-color: #ffc107;
+    border: 1px solid #fd7e14;
+}
+
+.tms_dot_dest {
+    background-color: #e63946;
+}

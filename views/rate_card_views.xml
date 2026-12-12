@@ -1,0 +1,83 @@
+<odoo>
+    <record id="view_tms_rate_card_tree" model="ir.ui.view">
+        <field name="name">tms.rate.card.tree</field>
+        <field name="model">tms.rate.card</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="origin_zone"/>
+                <field name="dest_zone"/>
+                <field name="pricing_method"/>
+                <field name="base_rate"/>
+                <field name="fuel_surcharge_pct"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_tms_rate_card_form" model="ir.ui.view">
+        <field name="name">tms.rate.card.form</field>
+        <field name="model">tms.rate.card</field>
+        <field name="arch" type="xml">
+            <form string="Rate Card">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="partner_id"/>
+                        <field name="origin_zone"/>
+                        <field name="dest_zone"/>
+                        <field name="pricing_method"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="base_rate"/>
+                        <field name="fuel_surcharge_pct"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tms_rate_card" model="ir.actions.act_window">
+        <field name="name">Rate Cards</field>
+        <field name="res_model">tms.rate.card</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="view_tms_trailer_tree" model="ir.ui.view">
+        <field name="name">tms.trailer.tree</field>
+        <field name="model">tms.trailer</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="license_plate"/>
+                <field name="trailer_type"/>
+                <field name="max_payload_tons"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_tms_trailer_form" model="ir.ui.view">
+        <field name="name">tms.trailer.form</field>
+        <field name="model">tms.trailer</field>
+        <field name="arch" type="xml">
+            <form string="Trailer">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="license_plate"/>
+                        <field name="trailer_type"/>
+                        <field name="max_payload_tons"/>
+                        <field name="max_volume_m3"/>
+                        <field name="state"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tms_trailer" model="ir.actions.act_window">
+        <field name="name">Trailers</field>
+        <field name="res_model">tms.trailer</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

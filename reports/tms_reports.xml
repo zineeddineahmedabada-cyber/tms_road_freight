@@ -1,0 +1,34 @@
+<odoo>
+    <record id="action_report_tms_trip_dispatch" model="ir.actions.report">
+        <field name="name">Trip Dispatch Sheet</field>
+        <field name="model">tms.trip</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">tms_road_freight.report_trip_dispatch</field>
+        <field name="report_file">tms_road_freight.report_trip_dispatch</field>
+        <field name="print_report_name">'Dispatch_%s' % (object.name.replace('/', '_'))</field>
+        <field name="binding_model_id" ref="model_tms_trip"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_tms_profitability" model="ir.actions.report">
+        <field name="name">Profitability Summary</field>
+        <field name="model">tms.trip</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">tms_road_freight.report_profitability_summary</field>
+        <field name="report_file">tms_road_freight.report_profitability_summary</field>
+        <field name="print_report_name">'TMS_Profitability_Report'</field>
+        <field name="binding_model_id" ref="model_tms_trip"/>
+        <field name="binding_type">report</field>
+    </record>
+    <!-- Inside <odoo> in reports/tms_reports.xml -->
+    <record id="action_report_tms_delivery_slip" model="ir.actions.report">
+        <field name="name">Delivery Slip (Bon de livraison)</field>
+        <field name="model">tms.transport.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">tms_road_freight.report_delivery_slip</field>
+        <field name="report_file">tms_road_freight.report_delivery_slip</field>
+        <field name="print_report_name">'BL_%s' % (object.name.replace('/', '_'))</field>
+        <field name="binding_model_id" ref="model_tms_transport_order"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

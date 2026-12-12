@@ -1,0 +1,118 @@
+<odoo>
+    <template id="report_profitability_summary">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <t t-set="currency" t-value="docs[:1].currency_id or env.company.currency_id"/>
+                    <t t-set="total_rev" t-value="sum(docs.mapped('revenue'))"/>
+                    <t t-set="total_cost" t-value="sum(docs.mapped('total_cost'))"/>
+                    <t t-set="total_margin" t-value="sum(docs.mapped('margin'))"/>
+                    <t t-set="total_km" t-value="sum(docs.mapped('actual_distance_km'))"/>
+                    <t t-set="avg_margin_pct" t-value="(total_margin / total_rev * 100.0) if total_rev else 0.0"/>
+
+                    <t t-set="all_costs" t-value="docs.mapped('cost_line_ids')"/>
+                    <t t-set="fuel_cost" t-value="sum(all_costs.filtered(lambda c: c.cost_type == 'fuel').mapped('amount'))"/>
+                    <t t-set="toll_cost" t-value="sum(all_costs.filtered(lambda c: c.cost_type == 'toll').mapped('amount'))"/>
+                    <t t-set="allowance_cost" t-value="sum(all_costs.filtered(lambda c: c.cost_type == 'mission_allowance').mapped('amount'))"/>
+                    <t t-set="other_cost" t-value="total_cost - (fuel_cost + toll_cost + allowance_cost)"/>
+
+                    <h2>TMS Fleet &amp; Trip Profitability Report</h2>
+                    <p class="text-muted">
+                        Trips Analyzed: <strong t-esc="len(docs)"/> |
+                        Total Distance: <strong t-esc="'%.1f' % total_km"/> km
+                    </p>
+
+                    <!-- Executive KPI Summary Table -->
+                    <table class="table table-bordered text-center mb-4">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Total Revenue</th>
+                                <th>Total Operating Cost</th>
+                                <th>Net Margin</th>
+                                <th>Global Margin %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong t-esc="total_rev" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                <td><strong t-esc="total_cost" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                <td>
+                                    <strong t-att-class="'text-success' if total_margin &gt;= 0 else 'text-danger'"
+                                            t-esc="total_margin" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                                <td><strong t-esc="'%.1f%%' % avg_margin_pct"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Cost Category Breakdown -->
+                    <h5>Cost Breakdown by Category</h5>
+                    <table class="table table-sm table-bordered mb-4" style="width: 65%;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Share of Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fuel</td>
+                                <td class="text-end" t-esc="fuel_cost" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <td class="text-end" t-esc="'%.1f%%' % ((fuel_cost / total_cost * 100.0) if total_cost else 0.0)"/>
+                            </tr>
+                            <tr>
+                                <td>Tolls</td>
+                                <td class="text-end" t-esc="toll_cost" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <td class="text-end" t-esc="'%.1f%%' % ((toll_cost / total_cost * 100.0) if total_cost else 0.0)"/>
+                            </tr>
+                            <tr>
+                                <td>Mission Allowances</td>
+                                <td class="text-end" t-esc="allowance_cost" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <td class="text-end" t-esc="'%.1f%%' % ((allowance_cost / total_cost * 100.0) if total_cost else 0.0)"/>
+                            </tr>
+                            <tr>
+                                <td>Maintenance &amp; Other</td>
+                                <td class="text-end" t-esc="other_cost" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <td class="text-end" t-esc="'%.1f%%' % ((other_cost / total_cost * 100.0) if total_cost else 0.0)"/>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Trip-by-Trip Profitability Ledger -->
+                    <h5>Trip Profitability Breakdown</h5>
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Trip</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Route</th>
+                                <th>Truck</th>
+                                <th class="text-end">Revenue</th>
+                                <th class="text-end">Cost</th>
+                                <th class="text-end">Margin</th>
+                                <th class="text-end">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="t">
+                                <td><span t-field="t.name"/></td>
+                                <td><span t-field="t.planned_start" t-options="{'widget': 'date'}"/></td>
+                                <td><span t-field="t.partner_id.name"/></td>
+                                <td><span t-field="t.origin_city"/> → <span t-field="t.dest_city"/></td>
+                                <td><span t-field="t.vehicle_id.license_plate"/></td>
+                                <td class="text-end" t-field="t.revenue"/>
+                                <td class="text-end" t-field="t.total_cost"/>
+                                <td class="text-end">
+                                    <span t-att-class="'text-danger fw-bold' if t.margin &lt; 0 else ''" t-field="t.margin"/>
+                                </td>
+                                <td class="text-end"><span t-esc="'%.1f%%' % t.margin_pct"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

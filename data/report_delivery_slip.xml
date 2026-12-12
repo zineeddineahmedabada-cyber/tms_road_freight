@@ -1,0 +1,107 @@
+<odoo>
+    <template id="report_delivery_slip">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="order">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <h2>Delivery Slip — <span t-field="order.name"/></h2>
+                                <p class="text-muted mb-0">
+                                    Status: <strong t-field="order.state"/> |
+                                    <t t-if="order.invoice_id">
+                                        Invoice: <strong t-field="order.invoice_id.name"/>
+                                    </t>
+                                </p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <p class="mb-0"><strong>Pickup Date:</strong></p>
+                                <p t-field="order.pickup_date"/>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 50%;">Customer / Consignee</th>
+                                    <th style="width: 50%;">Route &amp; Schedule</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div><strong t-field="order.partner_id.name"/></div>
+                                        <div t-field="order.partner_id.contact_address"/>
+                                    </td>
+                                    <td>
+                                        <div><strong>From:</strong> <span t-field="order.origin_city"/> — <span t-field="order.origin_address"/></div>
+                                        <div><strong>To:</strong> <span t-field="order.dest_city"/> — <span t-field="order.dest_address"/></div>
+                                        <div><strong>Deadline:</strong> <span t-field="order.delivery_deadline"/></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h5>Cargo Details</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Description</th>
+                                    <th class="text-end">Weight (t)</th>
+                                    <th class="text-end">Volume (m³)</th>
+                                    <th class="text-end">Pallets</th>
+                                    <th class="text-end">Est. Distance (km)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span t-field="order.cargo_description"/></td>
+                                    <td class="text-end"><span t-field="order.weight_tons"/></td>
+                                    <td class="text-end"><span t-field="order.volume_m3"/></td>
+                                    <td class="text-end"><span t-field="order.pallet_count"/></td>
+                                    <td class="text-end"><span t-field="order.distance_km"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-if="order.trip_ids">
+                            <h5>Assigned Trips</h5>
+                            <table class="table table-sm table-bordered mb-4">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Trip</th>
+                                        <th>Vehicle</th>
+                                        <th>Trailer</th>
+                                        <th>Driver</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="order.trip_ids" t-as="trip">
+                                        <td><span t-field="trip.name"/></td>
+                                        <td><span t-field="trip.vehicle_id.display_name"/></td>
+                                        <td><span t-field="trip.trailer_id.name"/></td>
+                                        <td><span t-field="trip.driver_id.name"/></td>
+                                        <td><span t-field="trip.state"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <div class="row mt-5 pt-3">
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Shipper Signature</strong></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Carrier / Driver Signature</strong></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="border-top pt-2"><strong>Recipient Stamp &amp; Date</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
