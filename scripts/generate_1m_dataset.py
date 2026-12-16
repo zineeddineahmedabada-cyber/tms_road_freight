@@ -61,7 +61,7 @@ trailers = []
 trailer_specs = [
     ("TRL-FLAT-01", "101-R-01", "flatbed", 28.0, 65.0),
     ("TRL-CURT-02", "102-R-02", "curtainsider", 26.0, 86.0),
-    ("TRL-REFR-03", "103-R-03", "refrigerated", 24.0, 78.0),
+    ("TRL-REFR-03", "103-R-03", "reefer", 24.0, 78.0),
     ("TRL-TANK-04", "104-R-04", "tanker", 27.0, 42.0),
 ]
 for name, plate, ttype, payload, vol in trailer_specs:
@@ -80,7 +80,7 @@ for name, plate, ttype, payload, vol in trailer_specs:
     trailers.append(rec)
 
 # 3. Drivers
-driver_names = ["Karim Bensaid", "Yacine Meziane", "Nadia Touati", "Sofiane Haddad"]
+driver_names = ["Zinedine Abada", "Mohammed Bellounes", "Noureedine Zoubir", "Benmeriem Abdelkader"]
 drivers = []
 for idx, dname in enumerate(driver_names, start=1):
     rec = Employee.search([("name", "=", dname)], limit=1)

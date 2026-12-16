@@ -1,16 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Rate Card Tree & Form -->
     <record id="view_tms_rate_card_tree" model="ir.ui.view">
         <field name="name">tms.rate.card.tree</field>
         <field name="model">tms.rate.card</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree string="Rate Cards">
+                <field name="sequence" widget="handle"/>
                 <field name="name"/>
-                <field name="partner_id"/>
+                <field name="partner_id" placeholder="Generic (All Customers)"/>
                 <field name="origin_zone"/>
                 <field name="dest_zone"/>
                 <field name="pricing_method"/>
                 <field name="base_rate"/>
                 <field name="fuel_surcharge_pct"/>
+                <field name="min_charge"/>
+                <field name="active" widget="boolean_toggle"/>
             </tree>
         </field>
     </record>
@@ -21,15 +26,28 @@
         <field name="arch" type="xml">
             <form string="Rate Card">
                 <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g., Oran - Algiers Per KM"/></h1>
+                    </div>
                     <group>
-                        <field name="name"/>
-                        <field name="partner_id"/>
-                        <field name="origin_zone"/>
-                        <field name="dest_zone"/>
-                        <field name="pricing_method"/>
-                        <field name="currency_id" invisible="1"/>
-                        <field name="base_rate"/>
-                        <field name="fuel_surcharge_pct"/>
+                        <group string="Applicability">
+                            <field name="partner_id" placeholder="Leave empty for generic tariff"/>
+                            <field name="origin_zone"/>
+                            <field name="dest_zone"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Tariff Formula">
+                            <field name="pricing_method"/>
+                            <field name="base_rate"/>
+                            <field name="fuel_surcharge_pct"/>
+                            <field name="min_charge"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Terms &amp; Notes">
+                        <field name="notes" nolabel="1"/>
                     </group>
                 </sheet>
             </form>
@@ -42,16 +60,24 @@
         <field name="view_mode">tree,form</field>
     </record>
 
+    <!-- Trailer Tree & Form -->
     <record id="view_tms_trailer_tree" model="ir.ui.view">
         <field name="name">tms.trailer.tree</field>
         <field name="model">tms.trailer</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree string="Trailers"
+                  decoration-success="state == 'available'"
+                  decoration-info="state == 'active'"
+                  decoration-warning="state == 'maintenance'">
                 <field name="name"/>
                 <field name="license_plate"/>
                 <field name="trailer_type"/>
                 <field name="max_payload_tons"/>
-                <field name="state" widget="badge"/>
+                <field name="max_volume_m3"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-info="state == 'active'"
+                       decoration-warning="state == 'maintenance'"/>
             </tree>
         </field>
     </record>
@@ -61,14 +87,24 @@
         <field name="model">tms.trailer</field>
         <field name="arch" type="xml">
             <form string="Trailer">
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
                 <sheet>
                     <group>
-                        <field name="name"/>
-                        <field name="license_plate"/>
-                        <field name="trailer_type"/>
-                        <field name="max_payload_tons"/>
-                        <field name="max_volume_m3"/>
-                        <field name="state"/>
+                        <group string="Identification">
+                            <field name="name"/>
+                            <field name="license_plate"/>
+                            <field name="trailer_type"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Capacity">
+                            <field name="max_payload_tons"/>
+                            <field name="max_volume_m3"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1"/>
                     </group>
                 </sheet>
             </form>
@@ -79,5 +115,60 @@
         <field name="name">Trailers</field>
         <field name="res_model">tms.trailer</field>
         <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- Fleet Vehicle Extension -->
+    <record id="view_fleet_vehicle_form_tms" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.tms</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet//group" position="inside">
+                <group string="Road Freight TMS">
+                    <field name="is_tms_tractor"/>
+                    <field name="max_payload_tons" invisible="not is_tms_tractor"/>
+                    <field name="avg_consumption_l100km" invisible="not is_tms_tractor"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_tms_tractors" model="ir.actions.act_window">
+        <field name="name">Tractors</field>
+        <field name="res_model">fleet.vehicle</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_tms_tractor', '=', True)]</field>
+        <field name="context">{'default_is_tms_tractor': True}</field>
+    </record>
+
+    <!-- HR Employee Driver Extension -->
+    <record id="view_hr_employee_form_tms" model="ir.ui.view">
+        <field name="name">hr.employee.form.tms</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Driver Credentials" name="tms_driver">
+                    <group>
+                        <group>
+                            <field name="is_driver"/>
+                            <field name="license_number" invisible="not is_driver"/>
+                        </group>
+                        <group>
+                            <field name="license_categories" invisible="not is_driver"/>
+                            <field name="license_expiry" invisible="not is_driver"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_tms_drivers" model="ir.actions.act_window">
+        <field name="name">Drivers</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_driver', '=', True)]</field>
+        <field name="context">{'default_is_driver': True}</field>
     </record>
 </odoo>

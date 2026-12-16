@@ -1,10 +1,183 @@
-<!-- Inside <notebook> of view_tms_transport_order_form -->
-<page string="Route Map" name="route_map">
-    <group>
-        <field name="origin_lat"/>
-        <field name="origin_lng"/>
-        <field name="dest_lat"/>
-        <field name="dest_lng"/>
-    </group>
-    <field name="map_data" widget="tms_route_map" nolabel="1"/>
-</page>
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tree View -->
+    <record id="view_tms_transport_order_tree" model="ir.ui.view">
+        <field name="name">tms.transport.order.tree</field>
+        <field name="model">tms.transport.order</field>
+        <field name="arch" type="xml">
+            <tree string="Transport Orders"
+                  decoration-info="state == 'draft'"
+                  decoration-primary="state in ('confirmed', 'planned')"
+                  decoration-warning="state == 'in_transit'"
+                  decoration-success="state in ('delivered', 'invoiced')"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="origin_city"/>
+                <field name="dest_city"/>
+                <field name="pickup_date"/>
+                <field name="delivery_deadline"/>
+                <field name="weight_tons" sum="Total Weight (t)"/>
+                <field name="distance_km" sum="Total Distance (km)"/>
+                <field name="agreed_price" sum="Total Agreed Price"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-primary="state in ('confirmed', 'planned')"
+                       decoration-warning="state == 'in_transit'"
+                       decoration-success="state in ('delivered', 'invoiced')"
+                       decoration-danger="state == 'cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_tms_transport_order_search" model="ir.ui.view">
+        <field name="name">tms.transport.order.search</field>
+        <field name="model">tms.transport.order</field>
+        <field name="arch" type="xml">
+            <search string="Search Transport Orders">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="origin_city"/>
+                <field name="dest_city"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed / Planned" name="active_planning" domain="[('state', 'in', ('confirmed', 'planned'))]"/>
+                <filter string="In Transit" name="in_transit" domain="[('state', '=', 'in_transit')]"/>
+                <filter string="Delivered (Ready to Invoice)" name="to_invoice" domain="[('state', '=', 'delivered'), ('invoice_id', '=', False)]"/>
+                <filter string="Invoiced" name="invoiced" domain="[('state', '=', 'invoiced')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Customer" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Pickup Month" name="group_pickup" context="{'group_by': 'pickup_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_tms_transport_order_form" model="ir.ui.view">
+        <field name="name">tms.transport.order.form</field>
+        <field name="model">tms.transport.order</field>
+        <field name="arch" type="xml">
+            <form string="Transport Order">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_trip" string="Plan Trip" type="object"
+                            class="btn-primary" invisible="state not in ('confirmed', 'planned')"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            class="btn-success"
+                            invisible="invoice_id != False or state not in ('confirmed', 'planned', 'in_transit', 'delivered')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('invoiced', 'cancelled')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,planned,in_transit,delivered,invoiced"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_trips" type="object"
+                                class="oe_stat_button" icon="fa-truck"
+                                invisible="trip_count == 0">
+                            <field name="trip_count" widget="statinfo" string="Trips"/>
+                        </button>
+                        <button name="action_view_invoice" type="object"
+                                class="oe_stat_button" icon="fa-pencil-square-o"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoice"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Customer &amp; Pricing">
+                            <field name="partner_id" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="rate_card_id" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="agreed_price" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="invoice_id" readonly="1" invisible="not invoice_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="pickup_date" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="delivery_deadline" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="distance_km" readonly="state in ('invoiced', 'cancelled')"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Origin">
+                            <field name="origin_city" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="origin_address" readonly="state in ('invoiced', 'cancelled')"/>
+                        </group>
+                        <group string="Destination">
+                            <field name="dest_city" readonly="state in ('invoiced', 'cancelled')"/>
+                            <field name="dest_address" readonly="state in ('invoiced', 'cancelled')"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Cargo Details" name="cargo">
+                            <group>
+                                <group>
+                                    <field name="cargo_description" readonly="state in ('invoiced', 'cancelled')"/>
+                                </group>
+                                <group>
+                                    <field name="weight_tons" readonly="state in ('invoiced', 'cancelled')"/>
+                                    <field name="volume_m3" readonly="state in ('invoiced', 'cancelled')"/>
+                                    <field name="pallet_count" readonly="state in ('invoiced', 'cancelled')"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Assigned Dispatches" name="trips">
+                            <field name="trip_ids" readonly="1">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="vehicle_id"/>
+                                    <field name="trailer_id"/>
+                                    <field name="driver_id"/>
+                                    <field name="planned_start"/>
+                                    <field name="planned_end"/>
+                                    <field name="revenue"/>
+                                    <field name="total_cost"/>
+                                    <field name="margin"/>
+                                    <field name="state" widget="badge"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Route Map" name="route_map">
+                            <group>
+                                <group>
+                                    <field name="origin_lat"/>
+                                    <field name="origin_lng"/>
+                                </group>
+                                <group>
+                                    <field name="dest_lat"/>
+                                    <field name="dest_lng"/>
+                                </group>
+                            </group>
+                            <field name="map_data" widget="tms_route_map" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_tms_transport_order" model="ir.actions.act_window">
+        <field name="name">Transport Orders</field>
+        <field name="res_model">tms.transport.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_tms_transport_order_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first road freight transport order</p>
+        </field>
+    </record>
+</odoo>
