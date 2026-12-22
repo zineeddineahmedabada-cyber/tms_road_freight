@@ -34,7 +34,8 @@
     ],
     "assets": {
         "web.assets_backend": [
-         
+            "tms_road_freight/static/lib/leaflet/leaflet.css",
+            "tms_road_freight/static/lib/leaflet/leaflet.js",
             "tms_road_freight/static/src/css/tms_route_map_widget.css",
             "tms_road_freight/static/src/xml/tms_route_map_widget.xml",
             "tms_road_freight/static/src/js/tms_route_map_widget.js",

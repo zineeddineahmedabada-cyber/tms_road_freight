@@ -108,6 +108,9 @@
                             <page string="Board Documents" name="board_docs">
                                 <field name="board_doc_ids" widget="many2many_binary"/>
                             </page>
+                            <page string="Live Map Tracking" name="live_map">
+                                <field name="map_data" widget="tms_route_map" nolabel="1"/>
+                            </page>
                         </notebook>
                     </sheet>
                     <div class="oe_chatter">
