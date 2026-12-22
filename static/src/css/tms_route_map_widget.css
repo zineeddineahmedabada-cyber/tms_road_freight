@@ -1,3 +1,8 @@
+.o_field_tms_route_map {
+    display: block;
+    width: 100%;
+}
+
 .o_tms_route_map_wrapper {
     width: 100%;
     border: 1px solid #dee2e6;

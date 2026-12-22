@@ -1,3 +1,5 @@
+import json
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -89,6 +91,11 @@ class TmsTrip(models.Model):
         tracking=True,
     )
 
+    # --- Route map (used by the tms_route_map widget) ---
+    current_lat = fields.Float(string="Current Latitude", digits=(10, 6))
+    current_lng = fields.Float(string="Current Longitude", digits=(10, 6))
+    map_data = fields.Text(compute="_compute_map_data")
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -111,6 +118,58 @@ class TmsTrip(models.Model):
             trip.total_cost = cost
             trip.margin = (trip.revenue or 0.0) - cost
             trip.margin_pct = (trip.margin / trip.revenue * 100.0) if trip.revenue else 0.0
+
+    @api.depends(
+        "order_id.origin_city",
+        "order_id.origin_lat",
+        "order_id.origin_lng",
+        "order_id.dest_city",
+        "order_id.dest_lat",
+        "order_id.dest_lng",
+        "origin_city",
+        "dest_city",
+        "current_lat",
+        "current_lng",
+        "vehicle_id",
+        "driver_id",
+        "state",
+    )
+    def _compute_map_data(self):
+        for trip in self:
+            orig_lat = trip.order_id.origin_lat or 35.6971
+            orig_lng = trip.order_id.origin_lng or -0.6308
+            dest_lat = trip.order_id.dest_lat or 36.7538
+            dest_lng = trip.order_id.dest_lng or 3.0588
+
+            veh_lat = trip.current_lat or ((orig_lat + dest_lat) / 2.0)
+            veh_lng = trip.current_lng or ((orig_lng + dest_lng) / 2.0)
+
+            vehicles = []
+            if trip.vehicle_id:
+                vehicles.append(
+                    {
+                        "name": f"{trip.vehicle_id.display_name} ({trip.driver_id.name or 'No Driver'})",
+                        "lat": veh_lat,
+                        "lng": veh_lng,
+                        "status": trip.state,
+                    }
+                )
+
+            trip.map_data = json.dumps(
+                {
+                    "origin": {
+                        "label": f"Origin: {trip.origin_city or trip.order_id.origin_city or 'Pickup'}",
+                        "lat": orig_lat,
+                        "lng": orig_lng,
+                    },
+                    "destination": {
+                        "label": f"Destination: {trip.dest_city or trip.order_id.dest_city or 'Delivery'}",
+                        "lat": dest_lat,
+                        "lng": dest_lng,
+                    },
+                    "vehicles": vehicles,
+                }
+            )
 
     @api.constrains("planned_start", "planned_end", "vehicle_id", "trailer_id", "driver_id", "state")
     def _check_schedule_and_availability(self):
@@ -249,58 +308,3 @@ class TmsTripIncident(models.Model):
     delay_hours = fields.Float(string="Delay (h)")
     description = fields.Text(required=True)
     resolved = fields.Boolean(default=False)
-import json
-
-# Inside TmsTrip:
-current_lat = fields.Float(string="Current Latitude", digits=(10, 6))
-current_lng = fields.Float(string="Current Longitude", digits=(10, 6))
-map_data = fields.Text(compute="_compute_map_data")
-
-@api.depends(
-    "order_id.origin_city",
-    "order_id.origin_lat",
-    "order_id.origin_lng",
-    "order_id.dest_city",
-    "order_id.dest_lat",
-    "order_id.dest_lng",
-    "current_lat",
-    "current_lng",
-    "vehicle_id",
-    "state",
-)
-def _compute_map_data(self):
-    for trip in self:
-        orig_lat = trip.order_id.origin_lat or 35.6971
-        orig_lng = trip.order_id.origin_lng or -0.6308
-        dest_lat = trip.order_id.dest_lat or 36.7538
-        dest_lng = trip.order_id.dest_lng or 3.0588
-
-        veh_lat = trip.current_lat or ((orig_lat + dest_lat) / 2.0)
-        veh_lng = trip.current_lng or ((orig_lng + dest_lng) / 2.0)
-
-        vehicles = []
-        if trip.vehicle_id:
-            vehicles.append(
-                {
-                    "name": f"{trip.vehicle_id.display_name} ({trip.driver_id.name or 'No Driver'})",
-                    "lat": veh_lat,
-                    "lng": veh_lng,
-                    "status": trip.state,
-                }
-            )
-
-        trip.map_data = json.dumps(
-            {
-                "origin": {
-                    "label": f"Origin: {trip.origin_city or trip.order_id.origin_city or 'Pickup'}",
-                    "lat": orig_lat,
-                    "lng": orig_lng,
-                },
-                "destination": {
-                    "label": f"Destination: {trip.dest_city or trip.order_id.dest_city or 'Delivery'}",
-                    "lat": dest_lat,
-                    "lng": dest_lng,
-                },
-                "vehicles": vehicles,
-            }
-        )
