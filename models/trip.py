@@ -1,7 +1,82 @@
 import json
+import unicodedata
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+
+# Default points used only if the city is unknown (Oran -> Algiers)
+DEFAULT_ORIGIN = (35.6971, -0.6308)
+DEFAULT_DESTINATION = (36.7538, 3.0588)
+
+# Approximate GPS coordinates (lat, lng) of Algerian cities.
+# Keys are normalized: lowercase, no accents, no dashes/apostrophes.
+ALGERIA_CITIES = {
+    "oran": (35.6971, -0.6308),
+    "alger": (36.7538, 3.0588),
+    "algiers": (36.7538, 3.0588),
+    "tlemcen": (34.8783, -1.3150),
+    "constantine": (36.3650, 6.6147),
+    "annaba": (36.9000, 7.7667),
+    "sidi bel abbes": (35.1899, -0.6309),
+    "mostaganem": (35.9311, 0.0892),
+    "mascara": (35.3966, 0.1403),
+    "relizane": (35.7373, 0.5558),
+    "chlef": (36.1652, 1.3345),
+    "blida": (36.4700, 2.8300),
+    "tiaret": (35.3710, 1.3170),
+    "saida": (34.8303, 0.1517),
+    "bechar": (31.6238, -2.2160),
+    "ouargla": (31.9493, 5.3250),
+    "ghardaia": (32.4909, 3.6736),
+    "biskra": (34.8500, 5.7333),
+    "setif": (36.1911, 5.4137),
+    "batna": (35.5559, 6.1741),
+    "bejaia": (36.7509, 5.0567),
+    "tizi ouzou": (36.7169, 4.0497),
+    "skikda": (36.8762, 6.9067),
+    "djelfa": (34.6704, 3.2630),
+    "laghouat": (33.8000, 2.8650),
+    "tebessa": (35.4042, 8.1242),
+    "arzew": (35.8500, -0.3167),
+    "hassi messaoud": (31.6800, 6.0700),
+    "adrar": (27.8743, -0.2939),
+    "tamanrasset": (22.7850, 5.5228),
+    "ain temouchent": (35.2972, -1.1403),
+    "boumerdes": (36.7600, 3.4700),
+    "medea": (36.2640, 2.7500),
+    "bouira": (36.3749, 3.9020),
+    "jijel": (36.8200, 5.7667),
+    "mila": (36.4500, 6.2667),
+    "guelma": (36.4621, 7.4261),
+    "souk ahras": (36.2864, 7.9511),
+    "el oued": (33.3683, 6.8674),
+    "naama": (33.2667, -0.3167),
+    "el bayadh": (33.6800, 1.0200),
+    "tipaza": (36.5897, 2.4470),
+    "ain defla": (36.2650, 1.9680),
+    "msila": (35.7058, 4.5419),
+    "m sila": (35.7058, 4.5419),
+}
+
+
+def _norm_city(name):
+    """Lowercase, remove accents, dashes and apostrophes."""
+    if not name:
+        return ""
+    text = unicodedata.normalize("NFKD", name)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = text.lower().replace("-", " ").replace("'", " ")
+    return " ".join(text.split())
+
+
+def _resolve_point(lat, lng, city, default):
+    """City name first, then the order's GPS, then the default."""
+    known = ALGERIA_CITIES.get(_norm_city(city))
+    if known:
+        return known
+    if lat and lng:
+        return lat, lng
+    return default
 
 
 class TmsTrip(models.Model):
@@ -136,13 +211,27 @@ class TmsTrip(models.Model):
     )
     def _compute_map_data(self):
         for trip in self:
-            orig_lat = trip.order_id.origin_lat or 35.6971
-            orig_lng = trip.order_id.origin_lng or -0.6308
-            dest_lat = trip.order_id.dest_lat or 36.7538
-            dest_lng = trip.order_id.dest_lng or 3.0588
+            origin_city = trip.origin_city or trip.order_id.origin_city
+            dest_city = trip.dest_city or trip.order_id.dest_city
 
-            veh_lat = trip.current_lat or ((orig_lat + dest_lat) / 2.0)
-            veh_lng = trip.current_lng or ((orig_lng + dest_lng) / 2.0)
+            # 1) GPS stored on the order, 2) otherwise lookup by city name, 3) default
+            orig_lat, orig_lng = _resolve_point(
+                trip.order_id.origin_lat, trip.order_id.origin_lng, origin_city, DEFAULT_ORIGIN
+            )
+            dest_lat, dest_lng = _resolve_point(
+                trip.order_id.dest_lat, trip.order_id.dest_lng, dest_city, DEFAULT_DESTINATION
+            )
+
+            # Truck position
+            if trip.current_lat and trip.current_lng:
+                veh_lat, veh_lng = trip.current_lat, trip.current_lng
+            elif trip.state in ("draft", "scheduled", "cancelled"):
+                veh_lat, veh_lng = orig_lat, orig_lng
+            elif trip.state == "completed":
+                veh_lat, veh_lng = dest_lat, dest_lng
+            else:  # in_progress / incident: halfway (placeholder, no real GPS)
+                veh_lat = (orig_lat + dest_lat) / 2.0
+                veh_lng = (orig_lng + dest_lng) / 2.0
 
             vehicles = []
             if trip.vehicle_id:
@@ -158,12 +247,12 @@ class TmsTrip(models.Model):
             trip.map_data = json.dumps(
                 {
                     "origin": {
-                        "label": f"Origin: {trip.origin_city or trip.order_id.origin_city or 'Pickup'}",
+                        "label": f"Origin: {origin_city or 'Pickup'}",
                         "lat": orig_lat,
                         "lng": orig_lng,
                     },
                     "destination": {
-                        "label": f"Destination: {trip.dest_city or trip.order_id.dest_city or 'Delivery'}",
+                        "label": f"Destination: {dest_city or 'Delivery'}",
                         "lat": dest_lat,
                         "lng": dest_lng,
                     },
